@@ -1,0 +1,7 @@
+{
+    "api_url": "https://danepubliczne.imgw.pl/api/data/synop",
+    "nazwa_stacji": "Warszawa",
+    "nazwa_pliku": "dane_synoptyczne_warszawa.json",
+    "log_file": "synoptyka.log",
+    "log_level": "INFO"
+}
