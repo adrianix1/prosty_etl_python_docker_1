@@ -1,5 +1,16 @@
 import requests
 import json
+import logging
+
+# --- Konfiguracja logowania ---
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[
+        logging.FileHandler("synoptyka.log", encoding="utf-8"),
+        logging.StreamHandler()
+    ]
+)
 
 def pobierz_i_zapisz_dane_synoptyczne_warszawa():
     """
@@ -11,11 +22,12 @@ def pobierz_i_zapisz_dane_synoptyczne_warszawa():
 
     try:
         # 1. Pobieranie danych z API
-        print(f"Pobieranie danych z API: {api_url}")
+        logging.info(f"Pobieranie danych z API: {api_url}")
         response = requests.get(api_url)
         response.raise_for_status()  # Sprawdzanie, czy zapytanie było udane
 
         dane_synoptyczne = response.json()
+        logging.info(f"Pobrano {len(dane_synoptyczne)} rekordów z API.")
 
         # 2. Wyszukiwanie danych dla Warszawy
         dane_warszawa = [
@@ -23,19 +35,19 @@ def pobierz_i_zapisz_dane_synoptyczne_warszawa():
         ]
 
         if not dane_warszawa:
-            print(f"Nie znaleziono danych dla stacji '{nazwa_stacji}'.")
+            logging.warning(f"Nie znaleziono danych dla stacji '{nazwa_stacji}'.")
             return
 
         # 3. Zapisywanie danych do pliku JSON
         with open(nazwa_pliku, "w", encoding="utf-8") as f:
             json.dump(dane_warszawa, f, ensure_ascii=False, indent=4)
 
-        print(f"Pomyślnie zapisano dane dla Warszawy do pliku '{nazwa_pliku}'.")
+        logging.info(f"Pomyślnie zapisano dane dla Warszawy do pliku '{nazwa_pliku}'.")
 
     except requests.exceptions.RequestException as e:
-        print(f"Błąd podczas pobierania danych z API: {e}")
+        logging.error(f"Błąd podczas pobierania danych z API: {e}")
     except Exception as e:
-        print(f"Wystąpił błąd: {e}")
+        logging.exception(f"Wystąpił nieoczekiwany błąd: {e}")
 
 if __name__ == "__main__":
     pobierz_i_zapisz_dane_synoptyczne_warszawa()
