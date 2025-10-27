@@ -1,0 +1,41 @@
+from extract_data import (
+    wczytaj_konfiguracje,
+    ustaw_logowanie,
+    pobierz_dane_z_api,
+    zapisz_dane_surowe,
+)
+from transform_data import (
+    wczytaj_dane_surowe,
+    filtruj_stacje,
+    transformuj_dane,
+    zapisz_dane_przetworzone,
+)
+import logging
+
+
+def main():
+    try:
+        config = wczytaj_konfiguracje()
+        ustaw_logowanie(config.get("log_file", "synoptyka.log"), config.get("log_level", "INFO"))
+
+        dane = pobierz_dane_z_api(config["api_url"])
+        if not dane:
+            return
+
+        zapisz_dane_surowe(dane, config["nazwa_pliku_surowe"])
+
+        dane_surowe = wczytaj_dane_surowe(config["nazwa_pliku_surowe"])
+        dane_stacji = filtruj_stacje(dane_surowe, config["nazwa_stacji"])
+
+        if dane_stacji:
+            df = transformuj_dane(dane_stacji)
+            zapisz_dane_przetworzone(df, config["nazwa_pliku_przetworzone"])
+
+        logging.info("Proces ETL zakończony pomyślnie.")
+
+    except Exception as e:
+        logging.exception(f"Błąd krytyczny: {e}")
+
+
+if __name__ == "__main__":
+    main()

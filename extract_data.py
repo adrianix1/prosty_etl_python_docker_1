@@ -3,6 +3,7 @@ import json
 import logging
 import os
 
+
 def wczytaj_konfiguracje(config_path="config.json"):
     """
     Wczytuje konfigurację z pliku JSON.
@@ -12,6 +13,7 @@ def wczytaj_konfiguracje(config_path="config.json"):
 
     with open(config_path, "r", encoding="utf-8") as f:
         return json.load(f)
+
 
 def ustaw_logowanie(log_file, log_level="INFO"):
     """
@@ -28,46 +30,30 @@ def ustaw_logowanie(log_file, log_level="INFO"):
         ]
     )
 
-def pobierz_i_zapisz_dane(config):
-    """
-    Pobiera dane synoptyczne z API IMGW dla wskazanej stacji i zapisuje je do pliku JSON.
-    """
-    api_url = config["api_url"]
-    nazwa_stacji = config["nazwa_stacji"]
-    nazwa_pliku = config["nazwa_pliku"]
 
+def pobierz_dane_z_api(api_url):
+    """
+    Pobiera dane z API IMGW.
+    """
     try:
         logging.info(f"Pobieranie danych z API: {api_url}")
         response = requests.get(api_url)
         response.raise_for_status()
-
-        dane_synoptyczne = response.json()
-        logging.info(f"Pobrano {len(dane_synoptyczne)} rekordów z API.")
-
-        # Wyszukiwanie danych dla wybranej stacji
-        dane_stacja = [
-            stacja for stacja in dane_synoptyczne if stacja.get("stacja") == nazwa_stacji
-        ]
-
-        if not dane_stacja:
-            logging.warning(f"Nie znaleziono danych dla stacji '{nazwa_stacji}'.")
-            return
-
-        # Zapisywanie danych do pliku JSON
-        with open(nazwa_pliku, "w", encoding="utf-8") as f:
-            json.dump(dane_stacja, f, ensure_ascii=False, indent=4)
-
-        logging.info(f"Pomyślnie zapisano dane dla '{nazwa_stacji}' do pliku '{nazwa_pliku}'.")
-
+        dane = response.json()
+        logging.info(f"Pobrano {len(dane)} rekordów.")
+        return dane
     except requests.exceptions.RequestException as e:
-        logging.error(f"Błąd podczas pobierania danych z API: {e}")
-    except Exception as e:
-        logging.exception(f"Wystąpił nieoczekiwany błąd: {e}")
+        logging.error(f"Błąd podczas pobierania danych: {e}")
+        return []
 
-if __name__ == "__main__":
+
+def zapisz_dane_surowe(dane, nazwa_pliku):
+    """
+    Zapisuje surowe dane do pliku JSON.
+    """
     try:
-        config = wczytaj_konfiguracje()
-        ustaw_logowanie(config.get("log_file", "synoptyka.log"), config.get("log_level", "INFO"))
-        pobierz_i_zapisz_dane(config)
+        with open(nazwa_pliku, "w", encoding="utf-8") as f:
+            json.dump(dane, f, ensure_ascii=False, indent=4)
+        logging.info(f"Zapisano dane surowe do pliku {nazwa_pliku}.")
     except Exception as e:
-        print(f"Błąd krytyczny: {e}")
+        logging.exception(f"Błąd podczas zapisywania danych: {e}")
