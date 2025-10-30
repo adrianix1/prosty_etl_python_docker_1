@@ -12,7 +12,7 @@ from transform_data import (
 )
 from load_data import polacz_z_baza, zaladuj_do_bazy
 import logging
-
+import os
 
 def main():
     try:
@@ -37,7 +37,8 @@ def main():
         zapisz_dane_przetworzone(df, config["nazwa_pliku_przetworzone"])
 
         # === LOAD ===
-        engine, conn = polacz_z_baza(config["db_connection"])
+        engine, conn = polacz_z_baza(f'postgresql+psycopg2://postgres:{os.getenv("HASLO_PROJEKT_1")}@localhost:5432/baza_synoptyka')
+        #engine, conn = polacz_z_baza(config["db_connection"])
         if engine:
             zaladuj_do_bazy(df, config["db_table"], engine, if_exists="append")
             conn.close()
