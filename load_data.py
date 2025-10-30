@@ -1,21 +1,28 @@
 import logging
 from sqlalchemy import create_engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, OperationalError
 
-def polacz_z_baza(connection_string):
+def polacz_z_baza(connection_string, max_retries=10, delay=5):
     """
     Tworzy połączenie z bazą PostgreSQL.
     Przykład connection_string:
       postgresql+psycopg2://uzytkownik:haslo@localhost:5432/nazwa_bazy
     """
-    try:
-        engine = create_engine(connection_string)
-        conn = engine.connect()
-        logging.info("Połączono z bazą danych PostgreSQL.")
-        return engine, conn
-    except SQLAlchemyError as e:
-        logging.exception(f"Błąd połączenia z bazą: {e}")
-        return None, None
+    for attempt in range(1, max_retries + 1):
+        try:
+            logging.info(f"Próba połączenia z bazą ({attempt}/{max_retries})...")
+            engine = create_engine(connection_string)
+            conn = engine.connect()
+            logging.info("✅ Połączono z bazą danych PostgreSQL.")
+            return engine, conn
+        except (OperationalError, SQLAlchemyError) as e:
+            logging.warning(f"Błąd połączenia: {e}")
+            if attempt < max_retries:
+                logging.info(f"⏳ Ponowna próba za {delay} sek...")
+                time.sleep(delay)
+            else:
+                logging.error("❌ Nie udało się połączyć z bazą po wielu próbach.")
+                return None, None
 
 
 def zaladuj_do_bazy(df, tabela, engine, if_exists="append"):
