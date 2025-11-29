@@ -1,0 +1,9 @@
+{
+    "api_url": "",
+    "nazwa_stacji": "",
+    "nazwa_pliku_surowe": "dane_surowe.json",
+    "nazwa_pliku_przetworzone": "dane_przetworzone.json",
+    "log_file": "synoptyka.log",
+    "log_level": "INFO",
+    "db_table": "dane_synoptyczne"
+}
