@@ -1,5 +1,5 @@
 import logging
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError, OperationalError
 import time
 
@@ -36,8 +36,20 @@ def zaladuj_do_bazy(df, tabela, engine, if_exists="append"):
       - engine: obiekt SQLAlchemy engine
       - if_exists: 'fail', 'replace', 'append'
     """
-    try:
-        df.to_sql(tabela, engine, if_exists=if_exists, index=False)
-        logging.info(f"Pomyślnie załadowano dane do tabeli '{tabela}'.")
-    except SQLAlchemyError as e:
-        logging.exception(f"Błąd podczas ładowania danych do bazy: {e}")
+    liczba_rekordow_df = len(df)
+    if liczba_rekordow_df > 0:
+        try:
+            with engine.connect() as conn:
+                rekordy_przed = conn.execute(text(f"SELECT COUNT(*) FROM {tabela};"))
+                df.to_sql(tabela, engine, if_exists=if_exists, index=False)
+                
+                rekordy_po = conn.execute(text(f"SELECT COUNT(*) FROM {tabela};")).scalar()
+                dodane = rekordy_po - rekordy_przed.scalar()
+                
+                if dodane != liczba_rekordow_df:
+                    logging.warning("⚠️ Liczba dodanych rekordów nie zgadza się z licznością DataFrame!")
+                else:
+                    logging.info(f"Pomyślnie załadowano dane do tabeli '{tabela}'.")
+                    logging.info(f"Aktualna liczba rekordów w '{tabela}': {rekordy_po}, po dodaniu: {dodane}")
+        except SQLAlchemyError as e:
+            logging.exception(f"Błąd podczas ładowania danych do bazy: {e}")
