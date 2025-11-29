@@ -13,6 +13,15 @@ from transform_data import (
 from load_data import polacz_z_baza, zaladuj_do_bazy
 import logging
 import os
+import time
+
+host = os.getenv("POSTGRES_HOST", "postgres")
+user = os.getenv("POSTGRES_USER")
+password = os.getenv("POSTGRES_PASSWORD")
+db = os.getenv("POSTGRES_DB")
+port = os.getenv("POSTGRES_PORT", 5432)
+
+connection_string = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db}"
 
 def main():
     try:
@@ -37,7 +46,7 @@ def main():
         zapisz_dane_przetworzone(df, config["nazwa_pliku_przetworzone"])
 
         # === LOAD ===
-        engine, conn = polacz_z_baza(f'postgresql+psycopg2://postgres:{os.getenv("HASLO_PROJEKT_1")}@localhost:5432/baza_synoptyka')
+        engine, conn = polacz_z_baza(connection_string)
         #engine, conn = polacz_z_baza(config["db_connection"])
         if engine:
             zaladuj_do_bazy(df, config["db_table"], engine, if_exists="append")
@@ -50,4 +59,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    while True:
+        try:
+            main()
+        except Exception as e:
+            print(f"Błąd w main(): {e}")
+        time.sleep(3600)  # czeka godzinę

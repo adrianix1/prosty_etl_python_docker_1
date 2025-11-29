@@ -1,6 +1,8 @@
 import logging
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError, OperationalError
+import time
+
 
 def polacz_z_baza(connection_string, max_retries=10, delay=5):
     """
